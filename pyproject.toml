@@ -1,8 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "placementlens"
 version = "0.1.0"
+description = "Local-first analysis and reporting for college placement data."
+readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["streamlit", "pandas", "numpy", "plotly", "openpyxl", "xlrd", "reportlab", "pypdf"]
+dependencies = [
+    "streamlit>=1.36",
+    "pandas>=2.1",
+    "numpy>=1.26",
+    "plotly>=5.22",
+    "openpyxl>=3.1",
+    "xlrd>=2.0.1",
+    "reportlab>=4.2",
+    "pypdf>=4.2",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
 
 [tool.ruff]
 line-length = 100

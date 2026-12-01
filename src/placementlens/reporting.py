@@ -56,7 +56,7 @@ def report_pdf(
         )
     except ImportError as exc:
         raise RuntimeError(
-            "PDF export needs ReportLab. Install requirements.txt in the active Python environment."
+            "PDF export needs ReportLab. Install the project with `python -m pip install -e .`."
         ) from exc
 
     selected_sections = set(REPORT_SECTIONS if sections is None else sections)

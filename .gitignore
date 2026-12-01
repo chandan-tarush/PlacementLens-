@@ -1,6 +1,13 @@
 __pycache__/
 *.py[cod]
 .venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
 .streamlit/secrets.toml
 data/database/*.db
 data/imports/*
