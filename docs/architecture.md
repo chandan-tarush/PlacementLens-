@@ -1,5 +1,7 @@
 # Architecture
 
-`app.py` supplies shared navigation. `database.py` persists versions and related history in SQLite. `ingestion.py` handles import, mapping, normalisation and validation. `analysis.py` contains evidence-aware calculations. `pages.py` presents the sixteen connected Streamlit pages and `reporting.py` produces local PDFs.
+`app.py` owns Streamlit startup, dataset selection, and navigation. `pages.py` is the presentation layer; it should not own data-cleaning rules or write uploaded files directly. `services.py` coordinates import and correction use cases. `ingestion.py` maps source columns, normalises known values, and reports uncertain values. `database.py` is the SQLite repository for immutable dataset versions. `analysis.py` contains calculations shared by pages and reports. `reporting.py` produces downloadable local PDF summaries, and `ui.py` supplies shared visual components.
 
-Workflow: Import -> Preview -> Map -> Normalise -> Validate -> Save immutable version -> Analyse -> Visualise -> Compare -> Export.
+Workflow: Read and preview upload -> Map columns -> Normalise and validate -> Keep the original and transactionally persist the immutable version -> Select a dataset version -> Calculate metrics -> Compare or export. A failed database write removes the just-copied source file.
+
+Every missing or unrecognised source value stays missing and produces a validation notice when it cannot be interpreted safely. SQLite writes use one connection/transaction per operation, JSON nulls remain null on reload, and version-scoped reads are indexed. Analysis pages share version-scoped filters and a restrained dark palette; ranked charts use readable horizontal bars, while salary and historical views use charts suited to their measures. Categorical summaries count placed records, while salary statistics use compatible individual CTC records only.
