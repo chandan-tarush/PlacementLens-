@@ -130,7 +130,7 @@ def initialise() -> None:
 
 
 def now() -> str:
-    return datetime.now().strftime("%Y-%m-%d %H:%M")
+    return datetime.now().astimezone().isoformat(timespec="microseconds")
 
 
 def preferences() -> dict[str, str]:
@@ -207,6 +207,7 @@ def save_dataset(
         if synthetic
         else source_path or str(Path("data") / "imports" / Path(name).name)
     )
+    created_at = now()
     with connect() as conn:
         source = conn.execute(
             """INSERT INTO source_files
@@ -216,7 +217,7 @@ def save_dataset(
                 Path(name).name,
                 stored_path,
                 Path(name).suffix.casefold(),
-                now(),
+                created_at,
                 int(synthetic),
                 notes,
             ),
@@ -228,7 +229,7 @@ def save_dataset(
             (
                 source.lastrowid,
                 Path(name).name,
-                now(),
+                created_at,
                 len(records),
                 json.dumps(mapping, ensure_ascii=False),
                 notes,

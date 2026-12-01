@@ -5,6 +5,7 @@ import sys
 import sqlite3
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 
@@ -16,6 +17,38 @@ from placementlens import analysis, database, services
 
 
 class PersistenceTests(unittest.TestCase):
+    def test_import_versions_have_distinct_timezone_aware_timestamps(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            with (
+                patch.object(database, "ROOT", root),
+                patch.object(database, "DB_PATH", root / "placementlens.db"),
+            ):
+                database.initialise()
+                for name in ("first.csv", "second.csv"):
+                    database.save_dataset(
+                        pd.DataFrame({"status": ["Placed"]}),
+                        name,
+                        {},
+                        [],
+                    )
+
+                with database.connect() as conn:
+                    rows = conn.execute(
+                        """SELECT s.imported_at, v.created_at
+                           FROM dataset_versions v
+                           JOIN source_files s ON s.id = v.source_id
+                           ORDER BY v.id"""
+                    ).fetchall()
+
+            timestamps = [row["created_at"] for row in rows]
+            self.assertEqual(len(timestamps), 2)
+            self.assertEqual(len(set(timestamps)), 2)
+            for row in rows:
+                self.assertEqual(row["imported_at"], row["created_at"])
+                self.assertIsNotNone(datetime.fromisoformat(row["created_at"]).utcoffset())
+                self.assertRegex(row["created_at"], r"\.\d{6}[+-]\d{2}:\d{2}$")
+
     def test_import_round_trip_keeps_nulls_booleans_and_metrics(self) -> None:
         raw = pd.DataFrame({
             "Student ID": ["S-1", "S-2", "S-3"],
