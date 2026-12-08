@@ -1,6 +1,7 @@
 """All PlacementLens screens, connected to the selected dataset."""
 from __future__ import annotations
 from pathlib import Path
+import hashlib
 import pandas as pd
 import plotly.express as px
 import streamlit as st
@@ -182,12 +183,51 @@ def home(df, _version_id):
         else:
             st.info("Year-over-year placement rates need year and eligibility data.")
 
+def find_duplicate_upload(file_bytes: bytes) -> list[str]:
+    """Find previously imported files with identical content."""
+    if not file_bytes:
+        return []
+
+    uploaded_hash = hashlib.sha256(file_bytes).hexdigest()
+    duplicates = []
+
+    with db.connect() as con:
+        sources = con.execute(
+            """
+            SELECT name, path
+            FROM source_files
+            WHERE is_synthetic = 0 AND path IS NOT NULL
+            """
+        ).fetchall()
+
+    for source in sources:
+        existing_path = db.ROOT / source["path"]
+
+        if existing_path.is_file():
+            existing_hash = hashlib.sha256(
+                existing_path.read_bytes()
+            ).hexdigest()
+
+            if existing_hash == uploaded_hash:
+                duplicates.append(source["name"])
+
+    return duplicates
+
+
 def import_centre():
     header("Import Placement Data","Preview, map and validate CSV or Excel records before creating a new dataset version.","IMPORT CENTRE")
     up=st.file_uploader("Choose CSV or Excel",type=["csv","xlsx","xls"])
     if st.button("Load demonstration data",help="Creates a persistent, clearly labelled synthetic dataset."):
         demo=ing.demo_data(); vid=services.import_dataset(demo,"synthetic_demo_placement_data",{},synthetic=True,notes="Synthetic demonstration data - not real outcomes.");st.success(f"Demonstration version {vid} saved.");st.rerun()
     if not up:return
+    file_bytes = up.getvalue()
+    duplicates = find_duplicate_upload(file_bytes)
+    if duplicates:
+        st.warning(
+            "This file appears to have been imported before: "
+            + ", ".join(duplicates)
+            + ". Saving it will create another dataset version."
+        )
     try: raw=ing.read_file(up)
     except (ValueError, UnicodeDecodeError, pd.errors.ParserError, ImportError) as exc: st.error(f"Could not read the uploaded file: {exc}");return
     st.dataframe(raw.head(12),use_container_width=True);suggested=ing.suggest_mapping(raw.columns)
@@ -197,7 +237,7 @@ def import_centre():
             options=["Ignore"]+ing.CANONICAL; default=suggested.get(str(source),"Ignore")
             mapping[str(source)]=st.selectbox(str(source),options,index=options.index(default),key=f"map_{up.name}_{source}")
     if st.button("Normalise, validate and save version",type="primary"):
-        try: vid=services.import_dataset(raw,up.name,mapping,file_bytes=up.getvalue(),notes="Imported through Import Centre")
+        try: vid=services.import_dataset(raw,up.name,mapping,file_bytes=file_bytes,notes="Imported through Import Centre")
         except ValueError as exc: st.error(str(exc));return
         st.success(f"Saved version {vid}: {len(raw)} records. Review its validation notices before interpreting results.")
         st.rerun()
