@@ -76,13 +76,23 @@ class IngestionTests(unittest.TestCase):
             "status": ["Placed"] * 4,
         })
 
+        issues = ingestion.validate(records)
+
         duplicate_warnings = [
-            issue for issue in ingestion.validate(records)
+            issue for issue in issues
             if issue["field"] == "student_id"
+            and "records share" in issue["message"]
+        ]
+
+        missing_id_warnings = [
+            issue for issue in issues
+            if issue["field"] == "student_id"
+            and "no student_id" in issue["message"].lower()
         ]
 
         self.assertEqual(len(duplicate_warnings), 1)
         self.assertIn("2 records share", duplicate_warnings[0]["message"])
+        self.assertEqual(len(missing_id_warnings), 1)
 
 
 if __name__ == "__main__":

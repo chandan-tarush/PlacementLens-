@@ -264,7 +264,7 @@ def normalise(raw: pd.DataFrame, mapping: dict[str, str]) -> pd.DataFrame:
 def validate(df: pd.DataFrame) -> list[dict[str, Any]]:
     """Return actionable data quality warnings without discarding source rows."""
     issues = list(df.attrs.get("normalisation_issues", []))
-    for field in ("institution", "year", "status"):
+    for field in ("institution", "year", "status", "student_id"):
         if field in df:
             missing = df[field].isna()
             if missing.any():
